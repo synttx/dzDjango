@@ -1,0 +1,361 @@
+{% extends 'restaurants/base.html' %}
+
+{% block content %}
+<style>
+    .dashboard-header {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    @media(min-width: 768px) {
+        .dashboard-header {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+    }
+
+    .title-area h1 {
+        font-family: var(--font-display);
+        font-size: 2.25rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.25rem;
+    }
+
+    .title-area p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+    }
+
+    .search-container {
+        position: relative;
+        width: 100%;
+        max-width: 450px;
+    }
+
+    .search-form {
+        display: flex;
+        width: 100%;
+        position: relative;
+    }
+
+    .search-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        padding: 0.9rem 1.25rem 0.9rem 3rem;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        outline: none;
+        transition: all 0.3s ease;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .search-input:focus {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: var(--accent-primary);
+        box-shadow: 
+            inset 0 2px 4px rgba(0, 0, 0, 0.2),
+            0 0 15px var(--accent-glow);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 1.15rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 1rem;
+        pointer-events: none;
+        transition: color 0.3s ease;
+    }
+
+    .search-input:focus ~ .search-icon {
+        color: var(--accent-primary);
+    }
+
+    .clear-search-btn {
+        position: absolute;
+        right: 1.15rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: color 0.2s ease;
+    }
+
+    .clear-search-btn:hover {
+        color: var(--danger);
+    }
+
+    .restaurants-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.75rem;
+    }
+
+    @media(min-width: 640px) {
+        .restaurants-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media(min-width: 1024px) {
+        .restaurants-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    .restaurant-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .restaurant-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(168, 85, 247, 0.03));
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .restaurant-card:hover {
+        transform: translateY(-6px) scale(1.01);
+        border-color: rgba(99, 102, 241, 0.25);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), 0 0 20px rgba(99, 102, 241, 0.05);
+    }
+
+    .restaurant-card:hover::before {
+        opacity: 1;
+    }
+
+    .card-header {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 1.25rem;
+    }
+
+    .specialization-badge {
+        display: inline-block;
+        font-family: var(--font-display);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        padding: 0.35rem 0.75rem;
+        border-radius: 9999px;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15));
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        color: #d8b4fe;
+        margin-bottom: 0.75rem;
+    }
+
+    .card-title {
+        font-family: var(--font-display);
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.2px;
+        word-break: break-word;
+    }
+
+    .card-body {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .info-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
+    .info-row i {
+        color: var(--accent-primary);
+        font-size: 0.95rem;
+        margin-top: 0.2rem;
+        width: 16px;
+        text-align: center;
+    }
+
+    .info-row a {
+        color: #818cf8;
+        text-decoration: none;
+        transition: color 0.2s ease;
+        word-break: break-all;
+    }
+
+    .info-row a:hover {
+        color: var(--accent-secondary);
+        text-decoration: underline;
+    }
+
+    .card-actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 0.75rem;
+        border-top: 1px solid var(--card-border);
+        padding-top: 1.25rem;
+    }
+
+    .card-actions .btn {
+        flex: 1;
+        padding: 0.6rem 1rem;
+        font-size: 0.85rem;
+    }
+
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 5rem 2rem;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1.5rem;
+        filter: drop-shadow(0 0 15px rgba(99, 102, 241, 0.3));
+    }
+
+    .empty-state h3 {
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+        color: var(--text-secondary);
+        max-width: 400px;
+        margin-bottom: 2rem;
+        font-size: 0.95rem;
+    }
+</style>
+
+<div class="dashboard-header">
+    <div class="title-area">
+        <h1>Ресторани міста</h1>
+        <p>Каталог закладів громадського харчування вашого міста</p>
+    </div>
+    
+    <div class="search-container">
+        <form method="GET" action="{% url 'restaurant_list' %}" class="search-form" id="search-restaurant-form">
+            <input 
+                type="text" 
+                name="specialization" 
+                class="search-input" 
+                placeholder="Пошук за спеціалізацією..." 
+                value="{{ query }}" 
+                id="search-specialization-input"
+                autocomplete="off"
+            >
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            {% if query %}
+                <button type="button" class="clear-search-btn" onclick="clearSearch()" id="clear-search-btn" title="Очистити фільтр">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if restaurants %}
+    <div class="restaurants-grid" id="restaurants-grid-container">
+        {% for restaurant in restaurants %}
+            <div class="glass-card restaurant-card" id="restaurant-card-{{ restaurant.pk }}">
+                <div>
+                    <div class="card-header">
+                        <span class="specialization-badge">{{ restaurant.specialization }}</span>
+                        <h2 class="card-title">{{ restaurant.name }}</h2>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="info-row">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span>{{ restaurant.address }}</span>
+                        </div>
+                        <div class="info-row">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>{{ restaurant.phone }}</span>
+                        </div>
+                        {% if restaurant.website %}
+                            <div class="info-row">
+                                <i class="fa-solid fa-globe"></i>
+                                <a href="{{ restaurant.website }}" target="_blank" rel="noopener noreferrer">
+                                    {{ restaurant.website }}
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="card-actions">
+                    <a href="{% url 'restaurant_edit' restaurant.pk %}" class="btn btn-secondary" id="edit-btn-{{ restaurant.pk }}">
+                        <i class="fa-solid fa-pen-to-square"></i> Змінити
+                    </a>
+                    <a href="{% url 'restaurant_delete' restaurant.pk %}" class="btn btn-danger" id="delete-btn-{{ restaurant.pk }}">
+                        <i class="fa-solid fa-trash"></i> Видалити
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-card empty-state" id="empty-state-panel">
+        <div class="empty-icon"><i class="fa-solid fa-bowl-food"></i></div>
+        {% if query %}
+            <h3>Закладів не знайдено</h3>
+            <p>Немає ресторанів зі спеціалізацією «{{ query }}». Спробуйте інший пошуковий запит або очистіть фільтр.</p>
+            <button type="button" class="btn btn-secondary" onclick="clearSearch()" id="empty-clear-btn">
+                Показати всі ресторани
+            </button>
+        {% else %}
+            <h3>Немає доданих ресторанів</h3>
+            <p>Список ресторанів порожній. Будь ласка, додайте свій перший ресторан у наш міський каталог.</p>
+            <a href="{% url 'restaurant_add' %}" class="btn btn-primary" id="empty-add-btn">
+                <i class="fa-solid fa-plus"></i> Додати ресторан
+            </a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function clearSearch() {
+        window.location.href = "{% url 'restaurant_list' %}";
+    }
+</script>
+{% endblock %}

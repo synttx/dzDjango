@@ -1,0 +1,12 @@
+*.py[cod]
+*$py.class
+__pycache__/
+*.sqlite3
+*.sqlite3-journal
+.system_generated/
+db.sqlite3
+.idea/
+.vscode/
+venv/
+.env
+*.log
